@@ -1,0 +1,8 @@
+.DS_Store
+.env
+.env.*
+dist/
+build/
+*.log
+__pycache__/
+.ipynb_checkpoints/

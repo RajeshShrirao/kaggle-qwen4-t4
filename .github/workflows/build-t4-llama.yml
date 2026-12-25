@@ -1,0 +1,79 @@
+name: Build Turing sm_75 llama.cpp for Kaggle 2xT4
+
+on:
+  workflow_dispatch:
+    inputs:
+      llama_ref:
+        description: "ggml-org/llama.cpp branch, tag, or commit SHA"
+        required: false
+        default: "master"
+      release_tag:
+        description: "GitHub Release tag to create/update"
+        required: false
+        default: "llama-t4-sm75"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-t4:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Install build tools and CUDA 12.8 minimal toolkit
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake ninja-build wget gnupg
+          wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+          sudo dpkg -i cuda-keyring_1.1-1_all.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            cuda-nvcc-12-8 \
+            cuda-cudart-dev-12-8 \
+            libcublas-dev-12-8 \
+            cuda-cccl-12-8
+
+      - name: Compile Turing sm_75 llama-server and llama-cli
+        env:
+          LLAMA_REF: ${{ github.event.inputs.llama_ref || 'master' }}
+          CUDA_HOME: /usr/local/cuda-12.8
+        run: |
+          chmod +x scripts/build_t4_llama.sh
+          ./scripts/build_t4_llama.sh
+
+      - name: Verify packaged archive and sm_75 ELF
+        run: |
+          set -euo pipefail
+          ls -lh dist/
+          echo "--- Archive contents ---"
+          tar -tzf dist/llama-bin-t4-sm75.tgz
+          echo "--- Verify checksum ---"
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          echo "--- Verify CUDA ELF target (if cuobjdump available) ---"
+          if [ -x /usr/local/cuda-12.8/bin/cuobjdump ]; then
+            mkdir -p /tmp/verify-t4
+            tar -xzf dist/llama-bin-t4-sm75.tgz -C /tmp/verify-t4
+            /usr/local/cuda-12.8/bin/cuobjdump --list-elf /tmp/verify-t4/libggml-cuda.so* | head -n 40 || true
+            rm -rf /tmp/verify-t4
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'llama-t4-sm75' }}
+          name: "llama.cpp Turing sm_75 (Kaggle 2xT4)"
+          body_path: dist/BUILD_INFO.txt
+          files: |
+            dist/llama-bin-t4-sm75.tgz
+            dist/SHA256SUMS.txt
+            dist/BUILD_INFO.txt
