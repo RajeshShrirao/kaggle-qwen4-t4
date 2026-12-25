@@ -20,7 +20,7 @@ Zero-compile Kaggle runner + GitHub Actions builder for running **Spellbreaker v
    - After ~5 minutes, it publishes `llama-bin-t4-sm75.tgz` and `SHA256SUMS.txt` to your repo's **Releases** page.
 3. **Run on Kaggle:**
    - Upload `local-ai-model-runner-v5.ipynb` to Kaggle (**GPU T4 x2**, **Internet On**).
-   - *(Optional)* Set `CUSTOM_GITHUB_REPO = "your-username/your-repo"` in Cell 2 (leaving it blank automatically uses the latest official `ggml-org/llama.cpp` CUDA 12 release).
+   - Already preconfigured to `RajeshShrirao/kaggle-qwen4-t4` (`llama-t4-sm75`) with SHA-256 verification enabled in Cell 2 (clear `CUSTOM_GITHUB_REPO` to fall back to the latest official `ggml-org/llama.cpp` CUDA 12 release).
    - *(Optional)* Add `NGROK_AUTHTOKEN`, `NGROK_DOMAIN`, and `API_KEY` under **Add-ons → Secrets**, then run Cells 1–4.
 
 ## Recommended 2× T4 Profiles
