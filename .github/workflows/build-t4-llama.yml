@@ -41,7 +41,8 @@ jobs:
             cuda-nvcc-12-8 \
             cuda-cudart-dev-12-8 \
             libcublas-dev-12-8 \
-            cuda-cccl-12-8
+            cuda-cccl-12-8 \
+            cuda-nvml-dev-12-8
 
       - name: Compile Turing sm_75 llama-server and llama-cli
         env:
